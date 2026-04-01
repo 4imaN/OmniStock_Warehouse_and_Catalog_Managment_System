@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import type { AuthenticatedUser } from '../types/fastify.js';
 import { AccessControlService } from './access-control.service.js';
 
+const inventoryError = (statusCode: number, message: string) => Object.assign(new Error(message), { statusCode });
+
 export class InventoryService {
   private readonly accessControl: AccessControlService;
 
@@ -50,7 +52,7 @@ export class InventoryService {
 
     const visible = result.rows.filter((row) => this.accessControl.canAccessWarehouse(user, row.warehouse_id));
     if (!visible.length) {
-      throw new Error('No matching item or lot found');
+      throw inventoryError(404, 'No matching item or lot found');
     }
 
     return visible[0];
@@ -106,7 +108,7 @@ export class InventoryService {
       throw new Error('Target bin is disabled');
     }
     if (row.target_temperature_band !== row.temperature_band) {
-      throw new Error('Temperature band mismatch');
+      throw inventoryError(422, 'Temperature band mismatch');
     }
     if (Number(row.max_length_in) < Number(row.length_in) || Number(row.max_width_in) < Number(row.width_in) || Number(row.max_height_in) < Number(row.height_in)) {
       throw new Error('Item dimensions exceed target bin limits');
@@ -137,10 +139,6 @@ export class InventoryService {
           VALUES ($1, $2, $3, $4, $5, 'move', $6, $7)
         `,
         [row.warehouse_id, row.item_id, input.lotId, input.sourceBinId, input.targetBinId, input.quantity, input.user.id]
-      );
-      await client.query(
-        `UPDATE lots SET updated_at = NOW() WHERE id = $1`,
-        [input.lotId]
       );
       await client.query('COMMIT');
     } catch (error) {
@@ -209,7 +207,7 @@ export class InventoryService {
       throw new Error('Target bin is disabled');
     }
     if (row.bin_temperature_band !== row.temperature_band) {
-      throw new Error('Temperature band mismatch');
+      throw inventoryError(422, 'Temperature band mismatch');
     }
     if (Number(row.max_length_in) < Number(row.length_in) || Number(row.max_width_in) < Number(row.width_in) || Number(row.max_height_in) < Number(row.height_in)) {
       throw new Error('Item dimensions exceed target bin limits');

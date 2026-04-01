@@ -14,6 +14,7 @@ COPY --from=base /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY apps/api/package*.json ./
 COPY apps/api/src ./src
+COPY apps/api/scripts ./scripts
 COPY apps/api/test ./test
 COPY scripts/wait-for-postgres.sh /usr/local/bin/wait-for-postgres.sh
 RUN chmod +x /usr/local/bin/wait-for-postgres.sh && mkdir -p /data/uploads
