@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+apps/*/node_modules/
+
+# Build output
+dist/
+apps/*/dist/
+
+# Test & coverage
+coverage/
+apps/*/coverage/
+test-results/
+playwright-report/
+playwright-artifacts/
+
+# Angular cache
+.angular/
+
+# Environment (secrets)
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+postgres-data/
+uploads/
+
+# Temp files
+.tmp/
+*.log
