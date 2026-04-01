@@ -43,17 +43,19 @@ export class ModerationService {
     moderationStatus: 'new' | 'assigned' | 'investigating' | 'action_taken' | 'no_action' | 'escalated' | 'closed';
     internalNotes?: string;
   }) {
+    const shouldSetResolvedAt = input.reporterStatus === 'resolved' || input.reporterStatus === 'dismissed';
+
     const result = await this.fastify.db.query(
       `
         UPDATE abuse_reports
-        SET reporter_status = $2,
-            moderation_status = $3,
-            internal_notes = COALESCE($4, internal_notes),
-            resolved_at = CASE WHEN $2 IN ('resolved', 'dismissed') THEN NOW() ELSE resolved_at END
+        SET reporter_status = $2::review_reporter_status,
+            moderation_status = $3::moderation_status,
+            internal_notes = COALESCE($4::text, internal_notes),
+            resolved_at = CASE WHEN $5::boolean THEN NOW() ELSE resolved_at END
         WHERE id = $1
         RETURNING *
       `,
-      [input.reportId, input.reporterStatus, input.moderationStatus, input.internalNotes ?? null]
+      [input.reportId, input.reporterStatus, input.moderationStatus, input.internalNotes ?? null, shouldSetResolvedAt]
     );
 
     if (!result.rowCount) {

@@ -106,6 +106,29 @@ describeIfIntegration('catalog API integration', () => {
       const report = reportResponse.json() as { id: string };
       reportId = report.id;
 
+      const statusResponse = await server.inject({
+        method: 'POST',
+        url: `/api/moderation/reports/${report.id}/status`,
+        headers: {
+          authorization: `Bearer ${token}`
+        },
+        payload: {
+          reporterStatus: 'resolved',
+          moderationStatus: 'closed',
+          internalNotes: 'Integration moderation status update'
+        }
+      });
+
+      expect(statusResponse.statusCode).toBe(200);
+      const updatedReport = statusResponse.json() as {
+        reporter_status: string;
+        moderation_status: string;
+        resolved_at: string | null;
+      };
+      expect(updatedReport.reporter_status).toBe('resolved');
+      expect(updatedReport.moderation_status).toBe('closed');
+      expect(updatedReport.resolved_at).toBeTruthy();
+
       const detailResponse = await server.inject({
         method: 'GET',
         url: `/api/catalog/items/${itemId}`,
